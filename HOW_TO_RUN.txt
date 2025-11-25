@@ -1,0 +1,323 @@
+================================================================================
+                    STUDENT STRESS MONITOR - HOW TO RUN GUIDE
+================================================================================
+
+PREREQUISITES
+================================================================================
+
+Before running the project, ensure you have the following installed:
+
+1. Python 3.8 or higher
+   - Download: https://www.python.org/downloads/
+   - Verify: python3 --version
+
+2. Node.js 18.x or higher
+   - Download: https://nodejs.org/
+   - Verify: node --version
+
+3. npm (comes with Node.js)
+   - Verify: npm --version
+
+4. Git (optional, for cloning)
+   - Download: https://git-scm.com/
+   - Verify: git --version
+
+================================================================================
+QUICK START (TL;DR)
+================================================================================
+
+Terminal 1 - Backend:
+---------------------
+cd backend
+python3 -m venv venv
+source venv/bin/activate        # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+
+Terminal 2 - Frontend:
+----------------------
+cd frontend
+npm install
+npm run dev
+
+Open browser: http://localhost:3000
+
+================================================================================
+DETAILED SETUP INSTRUCTIONS
+================================================================================
+
+STEP 1: CLONE THE REPOSITORY
+-----------------------------
+git clone https://github.com/HKanaparthi/AI-Stress-Management.git
+cd AI-Stress-Management
+
+STEP 2: BACKEND SETUP
+---------------------
+
+2.1. Navigate to backend directory:
+    cd backend
+
+2.2. Create a virtual environment:
+    python3 -m venv venv
+
+2.3. Activate the virtual environment:
+
+    On macOS/Linux:
+    source venv/bin/activate
+
+    On Windows (Command Prompt):
+    venv\Scripts\activate.bat
+
+    On Windows (PowerShell):
+    venv\Scripts\Activate.ps1
+
+2.4. Install Python dependencies:
+    pip install -r requirements.txt
+
+2.5. (Optional) Create/Update .env file:
+    The .env file should contain:
+
+    FLASK_ENV=development
+    SECRET_KEY=dev-secret-key-change-in-production-12345
+    JWT_SECRET_KEY=jwt-secret-key-change-in-production-67890
+    DATABASE_URL=sqlite:///stress_monitor.db
+    FRONTEND_URL=http://localhost:3000,http://localhost:3001,http://localhost:5173
+    PORT=5001
+
+2.6. Run the backend server:
+    python app.py
+
+    Expected output:
+    * Running on http://127.0.0.1:5001
+    * Model loaded successfully
+
+STEP 3: FRONTEND SETUP
+----------------------
+
+3.1. Open a NEW terminal window
+
+3.2. Navigate to frontend directory:
+    cd AI-Stress-Management/frontend
+
+3.3. Install Node.js dependencies:
+    npm install
+
+3.4. Run the development server:
+    npm run dev
+
+    Expected output:
+    VITE v5.x.x ready in xxx ms
+    ➜ Local: http://localhost:3000/
+
+STEP 4: ACCESS THE APPLICATION
+------------------------------
+
+Open your web browser and go to:
+    http://localhost:3000
+
+================================================================================
+RUNNING COMMANDS REFERENCE
+================================================================================
+
+BACKEND COMMANDS:
+-----------------
+
+| Command                          | Description                    |
+|----------------------------------|--------------------------------|
+| python app.py                    | Start the Flask server         |
+| python train_model_improved.py   | Retrain the ML model           |
+| pip install -r requirements.txt  | Install dependencies           |
+| pip freeze > requirements.txt    | Update requirements file       |
+| flask db upgrade                 | Run database migrations        |
+| python -c "from app import db; db.create_all()" | Create DB tables |
+
+FRONTEND COMMANDS:
+------------------
+
+| Command          | Description                              |
+|------------------|------------------------------------------|
+| npm install      | Install all dependencies                 |
+| npm run dev      | Start development server (port 3000)     |
+| npm run build    | Build for production                     |
+| npm run preview  | Preview production build                 |
+| npm run lint     | Run ESLint                               |
+
+================================================================================
+PORT CONFIGURATION
+================================================================================
+
+Default Ports:
+- Backend: 5001 (Flask API)
+- Frontend: 3000 (Vite Dev Server)
+
+WHY PORT 5001?
+Port 5000 is used by macOS AirPlay Receiver. We use 5001 to avoid conflicts.
+
+CHANGING PORTS:
+---------------
+
+Backend (change PORT in .env):
+    PORT=5002
+
+Frontend (update vite.config.ts):
+    export default defineConfig({
+      server: {
+        port: 3001
+      }
+    })
+
+If you change the backend port, update the frontend API URL in:
+    frontend/src/services/api.ts
+
+================================================================================
+COMMON ISSUES AND SOLUTIONS
+================================================================================
+
+ISSUE 1: "python" command not found
+------------------------------------
+Solution: Use "python3" instead of "python"
+    python3 -m venv venv
+    python3 app.py
+
+ISSUE 2: Permission denied when activating venv
+-----------------------------------------------
+Solution (macOS/Linux):
+    chmod +x venv/bin/activate
+    source venv/bin/activate
+
+ISSUE 3: Port 5001 already in use
+---------------------------------
+Solution: Kill the process using the port
+
+    On macOS/Linux:
+    lsof -ti:5001 | xargs kill -9
+
+    On Windows:
+    netstat -ano | findstr :5001
+    taskkill /PID <PID> /F
+
+ISSUE 4: CORS error in browser
+------------------------------
+Solution: Ensure backend .env has the correct frontend URL
+    FRONTEND_URL=http://localhost:3000,http://localhost:3001
+
+Then restart the backend server.
+
+ISSUE 5: Module not found error
+-------------------------------
+Solution: Ensure you're in the virtual environment
+    source venv/bin/activate  # or venv\Scripts\activate on Windows
+    pip install -r requirements.txt
+
+ISSUE 6: npm install fails
+--------------------------
+Solution: Clear npm cache and retry
+    npm cache clean --force
+    rm -rf node_modules package-lock.json
+    npm install
+
+ISSUE 7: "Model file not found" error
+-------------------------------------
+Solution: The model file should be at:
+    backend/models/stress_predictor.pkl
+
+If missing, run the training script:
+    cd backend
+    python train_model_improved.py
+
+ISSUE 8: Database errors
+------------------------
+Solution: Reset the database
+    cd backend
+    rm -f stress_monitor.db
+    python -c "from app.models import db; from app import create_app; app = create_app(); app.app_context().push(); db.create_all()"
+
+================================================================================
+DEVELOPMENT WORKFLOW
+================================================================================
+
+1. Start Backend (Terminal 1):
+   cd backend
+   source venv/bin/activate
+   python app.py
+
+2. Start Frontend (Terminal 2):
+   cd frontend
+   npm run dev
+
+3. Make changes to code - both servers have hot-reload enabled
+
+4. Test API endpoints:
+   curl http://localhost:5001/health
+
+5. Access app in browser:
+   http://localhost:3000
+
+================================================================================
+TESTING THE APPLICATION
+================================================================================
+
+1. Open http://localhost:3000
+2. Click "Register" to create a new account
+3. Fill in the registration form and submit
+4. You'll be logged in automatically
+5. Click "Take Assessment" to complete a stress assessment
+6. View your results and recommendations
+7. Check "History" to see past assessments
+
+API HEALTH CHECK:
+-----------------
+curl http://localhost:5001/health
+
+Expected response:
+{"status": "healthy", "message": "API is running"}
+
+================================================================================
+PRODUCTION DEPLOYMENT
+================================================================================
+
+For production deployment:
+
+1. Update .env with secure keys:
+   SECRET_KEY=<generate-secure-random-key>
+   JWT_SECRET_KEY=<generate-secure-random-key>
+   FLASK_ENV=production
+
+2. Build frontend:
+   cd frontend
+   npm run build
+
+3. Use a production WSGI server:
+   pip install gunicorn
+   gunicorn -w 4 -b 0.0.0.0:5001 app:app
+
+4. Set up reverse proxy (nginx) for serving frontend and proxying API
+
+================================================================================
+STOPPING THE SERVERS
+================================================================================
+
+To stop the servers:
+1. Go to each terminal
+2. Press Ctrl+C
+
+To kill background processes:
+    # Kill backend
+    lsof -ti:5001 | xargs kill -9
+
+    # Kill frontend
+    lsof -ti:3000 | xargs kill -9
+
+================================================================================
+NEED HELP?
+================================================================================
+
+- Check the PROJECT_DOCUMENTATION.txt for detailed explanations
+- Review the README.md file
+- Check GitHub Issues: https://github.com/HKanaparthi/AI-Stress-Management/issues
+
+================================================================================
+                              END OF GUIDE
+================================================================================
+
+Last Updated: November 2024

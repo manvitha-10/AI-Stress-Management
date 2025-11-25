@@ -1,0 +1,478 @@
+================================================================================
+                    STUDENT STRESS MONITOR - PROJECT DOCUMENTATION
+================================================================================
+
+TABLE OF CONTENTS
+-----------------
+1. Project Overview
+2. System Architecture
+3. Technology Stack
+4. Database Schema
+5. API Endpoints
+6. Machine Learning Model
+7. Frontend Components
+8. Code Explanation
+
+================================================================================
+1. PROJECT OVERVIEW
+================================================================================
+
+The Student Stress Monitor is a full-stack web application designed to help
+students track, analyze, and manage their stress levels. It uses machine
+learning to predict stress levels based on various psychological, physical,
+academic, and environmental factors.
+
+KEY FEATURES:
+- User authentication (Register/Login with JWT tokens)
+- Stress assessment questionnaire (20 factors)
+- ML-powered stress prediction with 88.6% accuracy
+- Historical tracking and trend analysis
+- Personalized recommendations based on stress levels
+- Admin dashboard for user management
+- Data export functionality (JSON/CSV)
+- Assessment comparison and insights
+- Gamification with streaks and achievements
+
+================================================================================
+2. SYSTEM ARCHITECTURE
+================================================================================
+
++------------------------------------------------------------------+
+|                      CLIENT (Browser)                             |
+|                 React + TypeScript + Vite                         |
+|                   Running on Port 3000                            |
++------------------------------------------------------------------+
+                              |
+                              | HTTP/HTTPS (REST API)
+                              | JWT Authentication
+                              v
++------------------------------------------------------------------+
+|                      BACKEND SERVER                               |
+|                    Flask + Python 3.x                             |
+|                    Running on Port 5001                           |
+|                                                                   |
+|   +------------------+  +------------------+  +----------------+  |
+|   |   Auth Routes    |  | Assessment Routes|  | Admin Routes   |  |
+|   |    /api/auth/*   |  | /api/assessment/*|  |  /api/admin/*  |  |
+|   +------------------+  +------------------+  +----------------+  |
+|                              |                                    |
+|                              v                                    |
+|                    +------------------+                           |
+|                    |    ML Service    |                           |
+|                    | (Stress Predict) |                           |
+|                    +------------------+                           |
++------------------------------------------------------------------+
+                              |
+                              v
++------------------------------------------------------------------+
+|                         DATABASE                                  |
+|                    SQLite (Development)                           |
+|                    stress_monitor.db                              |
+|                                                                   |
+|   +----------+    +---------------+    +------------------+       |
+|   |  Users   |    |  Assessments  |    |  Recommendations |       |
+|   +----------+    +---------------+    +------------------+       |
++------------------------------------------------------------------+
+
+DATA FLOW:
+1. User interacts with React frontend
+2. Frontend sends HTTP requests to Flask backend (Port 5001)
+3. Backend authenticates requests using JWT tokens
+4. For assessments, data is processed by ML Service
+5. Results are stored in SQLite database
+6. Response sent back to frontend for display
+
+================================================================================
+3. TECHNOLOGY STACK
+================================================================================
+
+FRONTEND:
+---------
+| Technology    | Version | Purpose                    |
+|---------------|---------|----------------------------|
+| React         | 18.x    | UI Framework               |
+| TypeScript    | 5.x     | Type Safety                |
+| Vite          | 5.x     | Build Tool & Dev Server    |
+| React Router  | 6.x     | Client-side Routing        |
+| Axios         | 1.x     | HTTP Client                |
+| Tailwind CSS  | 3.x     | Styling                    |
+| Recharts      | 2.x     | Data Visualization         |
+
+BACKEND:
+--------
+| Technology         | Version | Purpose                |
+|--------------------|---------|------------------------|
+| Python             | 3.8+    | Programming Language   |
+| Flask              | 3.x     | Web Framework          |
+| Flask-JWT-Extended | 4.x     | JWT Authentication     |
+| Flask-CORS         | 4.x     | Cross-Origin Requests  |
+| SQLAlchemy         | 2.x     | ORM                    |
+| SQLite             | 3.x     | Database               |
+| scikit-learn       | 1.x     | Machine Learning       |
+| joblib             | 1.x     | Model Serialization    |
+| pandas             | 2.x     | Data Processing        |
+| numpy              | 1.x     | Numerical Computing    |
+
+================================================================================
+4. DATABASE SCHEMA
+================================================================================
+
+USERS TABLE:
+------------
+- id: INTEGER PRIMARY KEY AUTOINCREMENT
+- email: VARCHAR(120) UNIQUE NOT NULL
+- password_hash: VARCHAR(256) NOT NULL
+- name: VARCHAR(100) NOT NULL
+- is_admin: BOOLEAN DEFAULT FALSE
+- created_at: DATETIME DEFAULT CURRENT_TIMESTAMP
+
+ASSESSMENTS TABLE:
+------------------
+- id: INTEGER PRIMARY KEY AUTOINCREMENT
+- user_id: INTEGER NOT NULL (Foreign Key to users)
+
+Psychological Factors (0-21 scale for anxiety/depression):
+- anxiety_level: INTEGER
+- self_esteem: INTEGER (0-30 scale)
+- mental_health_history: INTEGER (0 or 1)
+- depression: INTEGER
+
+Physical Factors (0-5 scale):
+- headache: INTEGER
+- blood_pressure: INTEGER
+- sleep_quality: INTEGER
+- breathing_problem: INTEGER
+
+Environmental Factors (0-5 scale):
+- noise_level: INTEGER
+- living_conditions: INTEGER
+- safety: INTEGER
+- basic_needs: INTEGER
+
+Academic Factors (0-5 scale):
+- academic_performance: INTEGER
+- study_load: INTEGER
+- teacher_student_relationship: INTEGER
+- future_career_concerns: INTEGER
+
+Social Factors (0-5 scale):
+- social_support: INTEGER
+- peer_pressure: INTEGER
+- extracurricular_activities: INTEGER
+- bullying: INTEGER
+
+ML Prediction Results:
+- stress_level: VARCHAR(20) - 'Low Risk', 'Moderate Risk', 'High Risk'
+- confidence: FLOAT
+- created_at: DATETIME DEFAULT CURRENT_TIMESTAMP
+
+RECOMMENDATIONS TABLE:
+----------------------
+- id: INTEGER PRIMARY KEY AUTOINCREMENT
+- assessment_id: INTEGER NOT NULL (Foreign Key to assessments)
+- category: VARCHAR(50)
+- recommendation: TEXT
+- priority: INTEGER
+
+================================================================================
+5. API ENDPOINTS
+================================================================================
+
+AUTHENTICATION ROUTES (/api/auth):
+----------------------------------
+| Method | Endpoint           | Description        | Auth Required |
+|--------|--------------------|--------------------|---------------|
+| POST   | /api/auth/register | Register new user  | No            |
+| POST   | /api/auth/login    | Login user         | No            |
+| GET    | /api/auth/profile  | Get user profile   | Yes           |
+| PUT    | /api/auth/profile  | Update profile     | Yes           |
+
+Register Request Example:
+{
+    "email": "student@example.com",
+    "password": "securepassword123",
+    "name": "John Doe"
+}
+
+Login Response Example:
+{
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+        "id": 1,
+        "email": "student@example.com",
+        "name": "John Doe"
+    }
+}
+
+ASSESSMENT ROUTES (/api/assessment):
+------------------------------------
+| Method | Endpoint                          | Description              |
+|--------|-----------------------------------|--------------------------|
+| POST   | /api/assessment                   | Submit new assessment    |
+| GET    | /api/assessment                   | Get all user assessments |
+| GET    | /api/assessment/latest            | Get latest assessment    |
+| GET    | /api/assessment/<id>              | Get specific assessment  |
+| DELETE | /api/assessment/<id>              | Delete assessment        |
+| GET    | /api/assessment/export            | Export (JSON/CSV)        |
+| GET    | /api/assessment/compare/<id1>/<id2>| Compare two assessments |
+| GET    | /api/assessment/summary           | Weekly/monthly summary   |
+| GET    | /api/assessment/insights          | Personalized insights    |
+| GET    | /api/assessment/streak            | Assessment streak        |
+
+Submit Assessment Request Example:
+{
+    "anxiety_level": 12,
+    "self_esteem": 20,
+    "mental_health_history": 0,
+    "depression": 8,
+    "headache": 2,
+    "blood_pressure": 1,
+    "sleep_quality": 3,
+    "breathing_problem": 1,
+    "noise_level": 2,
+    "living_conditions": 4,
+    "safety": 4,
+    "basic_needs": 5,
+    "academic_performance": 3,
+    "study_load": 4,
+    "teacher_student_relationship": 3,
+    "future_career_concerns": 3,
+    "social_support": 4,
+    "peer_pressure": 2,
+    "extracurricular_activities": 3,
+    "bullying": 0
+}
+
+Assessment Response Example:
+{
+    "id": 1,
+    "stress_level": "Moderate Risk",
+    "confidence": 0.72,
+    "all_probabilities": {
+        "Low Risk": 0.15,
+        "Moderate Risk": 0.72,
+        "High Risk": 0.13
+    },
+    "top_contributors": [
+        {"feature": "anxiety_level", "value": 12, "importance": 0.15},
+        {"feature": "depression", "value": 8, "importance": 0.12}
+    ],
+    "recommendations": [
+        {
+            "category": "Mental Health",
+            "recommendation": "Consider speaking with a counselor",
+            "priority": 1
+        }
+    ]
+}
+
+ADMIN ROUTES (/api/admin):
+--------------------------
+| Method | Endpoint             | Description          | Auth Required |
+|--------|----------------------|----------------------|---------------|
+| GET    | /api/admin/users     | Get all users        | Yes (Admin)   |
+| GET    | /api/admin/users/<id>| Get user details     | Yes (Admin)   |
+| GET    | /api/admin/stats     | Get system stats     | Yes (Admin)   |
+
+================================================================================
+6. MACHINE LEARNING MODEL
+================================================================================
+
+MODEL ARCHITECTURE:
+-------------------
+The stress prediction model uses Logistic Regression with multinomial
+classification trained on the Student Stress Factors dataset.
+
+FEATURE ENGINEERING:
+--------------------
+The model uses 25 features (20 base + 5 engineered):
+
+Base Features (20):
+1. Psychological: anxiety_level, self_esteem, mental_health_history, depression
+2. Physical: headache, blood_pressure, sleep_quality, breathing_problem
+3. Environmental: noise_level, living_conditions, safety, basic_needs
+4. Academic: academic_performance, study_load, teacher_student_relationship,
+             future_career_concerns
+5. Social: social_support, peer_pressure, extracurricular_activities, bullying
+
+Engineered Features (5):
+------------------------
+# Mental Composite Score
+mental_composite = anxiety + depression + (1 - self_esteem/30) * 30
+
+# Physical Health Score
+physical_health = headache + blood_pressure + breathing_problem
+
+# Academic Stress Score
+academic_stress = study_load + (5 - academic_performance) + career_concerns
+
+# Social Wellbeing Score
+social_wellbeing = social_support + (5 - peer_pressure) + (5 - bullying)
+
+# Environment Quality Score
+environment_quality = living_conditions + safety + basic_needs - noise_level
+
+MODEL PERFORMANCE:
+------------------
+| Metric              | Value |
+|---------------------|-------|
+| Accuracy            | 88.6% |
+| F1-Score (Weighted) | 0.88  |
+| Cross-Validation    | 5-fold|
+
+FEATURE IMPORTANCE (Top 10):
+----------------------------
+1.  mental_composite: 15.2%
+2.  anxiety_level: 12.8%
+3.  depression: 11.5%
+4.  academic_stress: 10.3%
+5.  self_esteem: 9.7%
+6.  physical_health: 8.4%
+7.  sleep_quality: 7.2%
+8.  social_wellbeing: 6.8%
+9.  study_load: 5.9%
+10. future_career_concerns: 5.1%
+
+PREDICTION CLASSES:
+-------------------
+- Low Risk (0): Stress level is manageable
+- Moderate Risk (1): Some intervention recommended
+- High Risk (2): Immediate support suggested
+
+================================================================================
+7. FRONTEND COMPONENTS
+================================================================================
+
+PAGE COMPONENTS:
+----------------
+
+1. Login Page (/login)
+   - User authentication form
+   - JWT token storage in localStorage
+   - Redirect to dashboard on success
+
+2. Register Page (/register)
+   - New user registration
+   - Form validation
+   - Auto-login after registration
+
+3. Dashboard (/dashboard)
+   - Overview of stress levels
+   - Historical chart visualization
+   - Quick assessment link
+   - Latest assessment summary
+
+4. Assessment Page (/assessment)
+   - 20-question assessment form
+   - Grouped by category (Psychological, Physical, etc.)
+   - Real-time validation
+   - Submit to ML model
+
+5. Results Page (/results)
+   - Stress level prediction display
+   - Confidence score
+   - Top contributing factors
+   - Personalized recommendations
+   - Historical comparison
+
+6. History Page (/history)
+   - All past assessments
+   - Trend visualization
+   - Filter and search
+   - Export functionality
+
+7. Admin Dashboard (/admin) - Admin Only
+   - User management
+   - System statistics
+   - Assessment overview
+   - User detail view
+
+COMPONENT STRUCTURE:
+--------------------
+frontend/src/
+├── components/
+│   ├── Navbar.tsx          # Navigation bar
+│   ├── ProtectedRoute.tsx  # Auth guard
+│   ├── StressChart.tsx     # Visualization
+│   └── AssessmentCard.tsx  # Assessment display
+├── pages/
+│   ├── Login.tsx
+│   ├── Register.tsx
+│   ├── Dashboard.tsx
+│   ├── Assessment.tsx
+│   ├── Results.tsx
+│   ├── History.tsx
+│   ├── AdminDashboard.tsx
+│   └── AdminUserDetail.tsx
+├── contexts/
+│   └── AuthContext.tsx     # Auth state management
+├── services/
+│   └── api.ts              # Axios configuration
+├── App.tsx                 # Router setup
+└── main.tsx               # Entry point
+
+================================================================================
+8. CODE EXPLANATION
+================================================================================
+
+BACKEND ENTRY POINT (app.py):
+-----------------------------
+The Flask application initializes with:
+- SQLAlchemy for database ORM
+- JWT for authentication
+- CORS for cross-origin requests
+- Blueprint registration for modular routes
+
+ML SERVICE (ml_service.py):
+---------------------------
+The MLService class:
+1. Loads the trained model from .pkl file
+2. Computes engineered features from raw input
+3. Scales features using StandardScaler
+4. Predicts stress level with probabilities
+5. Returns top contributing factors
+
+ASSESSMENT ROUTE (routes/assessment.py):
+----------------------------------------
+Handles:
+1. Creating new assessments with ML prediction
+2. Retrieving user assessment history
+3. Exporting data in multiple formats
+4. Comparing assessments over time
+5. Generating personalized insights
+
+FRONTEND AUTH CONTEXT:
+----------------------
+Manages:
+1. User authentication state
+2. JWT token storage
+3. Login/logout functionality
+4. Protected route access
+
+================================================================================
+SECURITY CONSIDERATIONS
+================================================================================
+
+1. Password Hashing: Werkzeug's generate_password_hash with PBKDF2
+2. JWT Tokens: Short-lived access tokens (1 hour default)
+3. CORS: Restricted to specific frontend origins
+4. Input Validation: Server-side validation for all inputs
+5. SQL Injection Prevention: SQLAlchemy ORM with parameterized queries
+6. Environment Variables: Secrets stored in .env file (not committed)
+
+================================================================================
+FUTURE ENHANCEMENTS
+================================================================================
+
+1. Mobile App: React Native version
+2. Push Notifications: Reminder for daily assessments
+3. Social Features: Anonymous peer support groups
+4. Integration: Calendar, fitness trackers
+5. Advanced ML: Deep learning models, time-series prediction
+6. Multi-language: Internationalization support
+
+================================================================================
+                              END OF DOCUMENTATION
+================================================================================
+
+Last Updated: November 2024
